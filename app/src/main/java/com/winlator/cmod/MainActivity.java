@@ -88,11 +88,11 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         navigationView.setNavigationItemSelectedListener(this);
 
         boolean forceShowAdreno = sharedPreferences.getBoolean("show_adrenotools_unsupported", false);
-        if (!forceShowAdreno && !com.winlator.cmod.core.GPUInformation.isAdrenoGPU(this)) {
-            navigationView.getMenu().findItem(R.id.main_menu_adrenotools_gpu_drivers).setVisible(false);
-        } else {
-            navigationView.getMenu().findItem(R.id.main_menu_adrenotools_gpu_drivers).setVisible(true);
-        }
+        // Android 17 Beta / some Mali devices can SIGILL while loading libwinlator
+        // from GPUInformation. Do not load native GPU detection during app startup.
+        // AdrenoTools is hidden by default; users can still expose it via the setting.
+        navigationView.getMenu().findItem(R.id.main_menu_adrenotools_gpu_drivers)
+                .setVisible(forceShowAdreno);
 
         androidx.appcompat.widget.Toolbar toolbar = findViewById(R.id.Toolbar);
         setSupportActionBar(toolbar);
@@ -213,7 +213,8 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             boolean forceShowAdreno = PreferenceManager.getDefaultSharedPreferences(this).getBoolean("show_adrenotools_unsupported", false);
             MenuItem item = navigationView.getMenu().findItem(R.id.main_menu_adrenotools_gpu_drivers);
             if (item != null) {
-                item.setVisible(forceShowAdreno || com.winlator.cmod.core.GPUInformation.isAdrenoGPU(this));
+                // Avoid triggering GPUInformation's native library load on resume.
+                item.setVisible(forceShowAdreno);
             }
         }
     }
